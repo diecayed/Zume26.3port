@@ -1,0 +1,57 @@
+name: check (fabric 26.x)
+
+# Builds fabric26/ and boots the client to the title screen under Xvfb, so broken mixin targets
+# (which only fail at runtime) are caught too. Also dumps the signatures of the classes Zume hooks.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ "fabric26/**", "api/**", ".github/workflows/fabric26_check.yml" ]
+  pull_request:
+    paths: [ "fabric26/**", "api/**", ".github/workflows/fabric26_check.yml" ]
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: fabric26
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew build --stacktrace --no-daemon
+
+      - name: Dump hooked Minecraft classes
+        if: always()
+        run: |
+          JAR=$(find ~/.gradle/caches/fabric-loom -name 'minecraft-*.jar' ! -name '*sources*' -size +5M | grep -i -E 'client|merged' | head -1)
+          echo "Minecraft jar: $JAR"
+          [ -n "$JAR" ] || exit 0
+          for c in net.minecraft.client.Camera net.minecraft.client.MouseHandler net.minecraft.client.renderer.GameRenderer net.minecraft.client.KeyMapping 'net.minecraft.client.KeyMapping$Category' net.minecraft.client.ScrollWheelHandler; do
+            echo "::group::$c"; javap -p -cp "$JAR" "$c" || true; echo "::endgroup::"
+          done
+
+      - name: Boot client to title screen
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
+          export LIBGL_ALWAYS_SOFTWARE=1
+          xvfb-run -a -s "-screen 0 1280x720x24" timeout 600 ./gradlew runClient --no-daemon > run.log 2>&1 &
+          for i in $(seq 1 120); do
+            sleep 5
+            if grep -q -E "Sound engine started|Created: .*atlas" run.log; then sleep 20; break; fi
+            if grep -q -E "MixinApplyError|InvalidInjectionException|InjectionError|Crash report saved|BUILD FAILED" run.log; then break; fi
+          done
+          pkill -f 'net.fabricmc' || true
+          cat run.log | tail -n 300
+          if grep -q -E "Mixin.*(error|failed)|InvalidInjectionException|InjectionError|Crash report saved|BUILD FAILED" run.log; then echo "::error::client failed"; exit 1; fi
+          grep -q -E "Loading Zume for Fabric 26" run.log || { echo "::error::Zume did not load"; exit 1; }
