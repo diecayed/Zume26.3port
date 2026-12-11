@@ -4,9 +4,6 @@ name: check (fabric 26.x)
 # (which only fail at runtime) are caught too. Also dumps the signatures of the classes Zume hooks.
 on:
   workflow_dispatch:
-  push:
-    branches: [ "claude/**" ]
-    paths: [ "fabric26/**", "api/**", ".github/workflows/fabric26_check.yml" ]
   pull_request:
     paths: [ "fabric26/**", "api/**", ".github/workflows/fabric26_check.yml" ]
 

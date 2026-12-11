@@ -17,6 +17,7 @@ repositories {
 	maven("https://maven.taumc.org/releases") // LibNolij
 	maven("https://maven.blamejared.com") // ZSON
 	maven("https://maven.terraformersmc.com/releases/") // Mod Menu
+	maven("https://maven-central.storage-download.googleapis.com/maven2/") // Maven Central mirror
 	mavenCentral()
 }
 
