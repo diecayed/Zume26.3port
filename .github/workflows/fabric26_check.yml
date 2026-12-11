@@ -31,6 +31,13 @@ jobs:
           chmod +x gradlew
           ./gradlew build --stacktrace --no-daemon
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zume-fabric26
+          path: |
+            fabric26/build/libs/zume-fabric-*.jar
+            !fabric26/build/libs/*-sources.jar
+
       - name: Dump hooked Minecraft classes
         if: always()
         run: |
@@ -43,15 +50,16 @@ jobs:
 
       - name: Boot client to title screen
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
-          export LIBGL_ALWAYS_SOFTWARE=1
-          xvfb-run -a -s "-screen 0 1280x720x24" timeout 600 ./gradlew runClient --no-daemon > run.log 2>&1 &
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri libglx-mesa0 libegl-mesa0 > /dev/null
+          export LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.6 MESA_GLSL_VERSION_OVERRIDE=460
+          xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" timeout 600 ./gradlew runClient --no-daemon > run.log 2>&1 &
           for i in $(seq 1 120); do
             sleep 5
             if grep -q -E "Sound engine started|Created: .*atlas" run.log; then sleep 20; break; fi
-            if grep -q -E "MixinApplyError|InvalidInjectionException|InjectionError|Crash report saved|BUILD FAILED" run.log; then break; fi
+            if grep -q -E "MixinApplyError|InvalidInjectionException|InjectionError|Crash report saved|BUILD FAILED|Failed to create backend OpenGL" run.log; then break; fi
           done
           pkill -f 'net.fabricmc' || true
           cat run.log | tail -n 300
           if grep -q -E "Mixin.*(error|failed)|InvalidInjectionException|InjectionError|Crash report saved|BUILD FAILED" run.log; then echo "::error::client failed"; exit 1; fi
           grep -q -E "Loading Zume for Fabric 26" run.log || { echo "::error::Zume did not load"; exit 1; }
+          grep -q -E "Sound engine started|Created: .*atlas" run.log || { echo "::error::client never reached the title screen"; exit 1; }
