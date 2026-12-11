@@ -17,8 +17,14 @@ repositories {
 	maven("https://maven.taumc.org/releases") // LibNolij
 	maven("https://maven.blamejared.com") // ZSON
 	maven("https://maven.terraformersmc.com/releases/") // Mod Menu
-	maven("https://maven-central.storage-download.googleapis.com/maven2/") // Maven Central mirror
 	mavenCentral()
+}
+
+// Send every Maven Central lookup (ours and the ones Loom adds) through Google's mirror:
+// shared CI runners regularly get HTTP 429 from repo.maven.apache.org.
+repositories.withType<MavenArtifactRepository>().configureEach {
+	if (url.toString().trimEnd('/') == "https://repo.maven.apache.org/maven2")
+		url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
 }
 
 // Zume's platform-independent core (zoom logic, config, file watcher) is reused verbatim from :api.
