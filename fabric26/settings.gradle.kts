@@ -4,6 +4,8 @@
 pluginManagement {
 	repositories {
 		maven("https://maven.fabricmc.net/")
+		// Google's Maven Central mirror: avoids Maven Central's 429 rate limits on shared CI runners
+		maven("https://maven-central.storage-download.googleapis.com/maven2/")
 		gradlePluginPortal()
 		mavenCentral()
 	}

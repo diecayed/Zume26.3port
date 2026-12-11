@@ -1,6 +1,6 @@
 # Zume for Minecraft 26.x (Fabric)
 
-Standalone build of Zume for unobfuscated Minecraft (26.1+), targeting **26.3**.
+Standalone build of Zume for unobfuscated Minecraft (26.1+), targeting **26.4**.
 
 Minecraft 26.x ships without obfuscation, so Fabric no longer uses intermediary names and the root
 Unimined build (which remaps everything through intermediary and JVM-downgrades to Java 8) can't target it.
@@ -34,5 +34,5 @@ The jar lands in `fabric26/build/libs/`. Version numbers live in `fabric26/gradl
 ## Releasing
 
 The `release (fabric 26.x)` workflow builds this folder and publishes the jar as a GitHub Release.
-Run it from the repo's **Actions** tab ("Run workflow"), or push a tag such as `v2.0+mc26.3`.
+Run it from the repo's **Actions** tab ("Run workflow"), or push a tag such as `v2.0+mc26.4`.
 Bump `mod_version` in `gradle.properties` before each new release so the tag is new.

@@ -20,6 +20,13 @@ repositories {
 	mavenCentral()
 }
 
+// Send every Maven Central lookup (ours and the ones Loom adds) through Google's mirror:
+// shared CI runners regularly get HTTP 429 from repo.maven.apache.org.
+repositories.withType<MavenArtifactRepository>().configureEach {
+	if (url.toString().trimEnd('/') == "https://repo.maven.apache.org/maven2")
+		url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+}
+
 // Zume's platform-independent core (zoom logic, config, file watcher) is reused verbatim from :api.
 sourceSets.main {
 	java.srcDir("../api/src/main/java")
